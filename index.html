@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fluffy Armageddon - เกมป้องกันฐานสัตว์ป่วนผู้พิทักษ์</title>
+  <link rel="icon" type="image/png" href="assets/logo_pixel.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container">
+    <!-- Retro Scanlines Effect Overlay -->
+    <div class="scanlines"></div>
+
+    <!-- Main Game Canvas (1280x720 Widescreen = 640x360 virtual pixels x 2) -->
+    <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+    <!-- Top Status Bar (Boxless Grimoire Ribbon HUD) -->
+    <header id="top-bar">
+      <!-- Left Zone: Wave, Best Wave, Coins -->
+      <div class="hud-zone-left">
+        <div class="hud-metric hud-wave-group">
+          <span class="hud-label">เวฟ</span>
+          <span id="wave-display" class="hud-value hud-wave-val">1</span>
+          <span class="high-score-badge" title="สถิติสูงสุดที่เคยไปถึง"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:12px;height:12px;"><path d="M4.5 3h7v3.2a3.5 3.5 0 0 1-7 0V3z" fill="currentColor" fill-opacity="0.2"/><path d="M4.5 4.5H2.8a1.5 1.5 0 0 0 0 3h1.7M11.5 4.5h1.7a1.5 1.5 0 0 1 0 3h-1.7M8 9.7v2.8M5.5 12.5h5"/></svg> <b id="top-best-wave">1</b></span>
+        </div>
+        <span class="hud-divider" aria-hidden="true"></span>
+        <div class="hud-metric hud-coin-group" data-tip-icon="coin" data-tip-title="เหรียญทอง (รอบนี้)" data-tip-body="เหรียญทองที่ได้รับจากการกำจัดศัตรูและหีบสมบัติในรอบนี้ ใช้ซื้อสัตว์และอัปเกรดในตำรา">
+          <svg class="ui-svg-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" style="width:16px;height:16px;flex-shrink:0;"><circle cx="8" cy="8" r="6.4" fill="#d97706" stroke="#3b2316" stroke-width="1.3"/><circle cx="8" cy="8" r="4.9" fill="#fbbf24"/><circle cx="7.4" cy="7.2" r="3.4" fill="#fde047"/><path d="M8 4.4l.85 2.15 2.15.85-2.15.85L8 10.4l-.85-2.15L5 7.4l2.15-.85z" fill="#fffbeb" stroke="#b45309" stroke-width="0.55"/></svg>
+          <span id="scrap-display" class="hud-value hud-coin-val">0</span>
+        </div>
+        <span class="hud-divider" aria-hidden="true"></span>
+        <div class="hud-metric hud-shard-group" data-tip-icon="starShard" data-tip-title="ผลึกดาว (รอบนี้)" data-tip-body="ดรอปจากการปราบบอส และมีโอกาสดรอปจากหีบสมบัติ ใช้ปลดผนึกเลเวลและตื่นรู้" style="display:inline-flex;align-items:center;gap:4px;">
+          <svg class="ui-svg-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" style="width:16px;height:16px;flex-shrink:0;"><path d="M8 1.2L13.1 6.4 8 14.8 2.9 6.4z" fill="#0284c7" stroke="#1e1b4b" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 1.9L12.1 6.4 8 13.5 3.9 6.4z" fill="#38bdf8"/><path d="M8 1.9L11.7 6.4H8z" fill="#bae6fd"/><path d="M8 4.6l.8 1.8 1.8.8-1.8.8L8 9.8l-.8-1.8-1.8-.8 1.8-.8z" fill="#ffffff"/></svg>
+          <span id="shards-display" class="hud-value" style="color:#67e8f9;">0</span>
+        </div>
+      </div>
+
+      <!-- Center Zone: RPG Brass Crystal Health Bar -->
+      <div class="hud-zone-center core-health-box" title="พลังชีวิตคริสตัล">
+        <svg class="ui-svg-icon hud-crystal-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:16px;height:16px;"><path d="M8 1.8l4.2 5.2L8 14.2 3.8 7 8 1.8z" fill="currentColor" fill-opacity="0.26"/><path d="M8 1.8v12.4M3.8 7h8.4"/></svg>
+        <div class="health-bar-container">
+          <div id="core-hp-fill" class="health-fill" style="width: 100%;"></div>
+          <span id="core-hp-text" class="health-text">120 / 120</span>
+        </div>
+      </div>
+
+      <!-- Right Zone: Quick Controls + Settings Gear Popover -->
+      <div class="hud-zone-right">
+        <button id="btn-speed-toggle" class="retro-btn-small hud-ctrl-btn" title="เร่งความเร็วเกม (คีย์ลัด F หรือ Tab)">1×</button>
+        <button id="btn-pause-toggle" class="retro-btn-small hud-ctrl-btn hud-icon-btn" title="หยุดเกมชั่วคราว (Space)"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="currentColor" style="width:13px;height:13px;"><rect x="4" y="3.5" width="2.8" height="9" rx="0.6"/><rect x="9.2" y="3.5" width="2.8" height="9" rx="0.6"/></svg></button>
+        <div class="hud-menu-anchor">
+          <button id="btn-hud-menu" class="retro-btn-small hud-ctrl-btn hud-icon-btn" title="ตั้งค่าเสียง &amp; ยอมแพ้" aria-expanded="false">
+            <svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><circle cx="8" cy="8" r="2.3"/><path d="M8 2.2v1.4M8 12.4v1.4M2.2 8h1.4M12.4 8h1.4M3.9 3.9l1 1M11.1 11.1l1 1M12.1 3.9l-1 1M4.9 11.1l-1 1"/></svg>
+          </button>
+          <div id="hud-menu-popover" class="hud-menu-popover hidden">
+            <div class="hud-popover-title">ตั้งค่าการรบ</div>
+            <div class="vol-control-group" title="ปรับความดังเพลงประกอบ (BGM)">
+              <button id="btn-bgm-toggle" class="retro-btn-small"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:13px;height:13px;"><path d="M6.5 11.8V4.2l6-1.2v7.6"/><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="11" cy="10.8" r="1.5" fill="currentColor"/></svg> เพลง</button>
+              <input id="bgm-vol-slider" type="range" min="0" max="100" value="80" class="pixel-vol-slider" />
+            </div>
+            <div class="vol-control-group" title="ปรับความดังเสียงเอฟเฟกต์ (SFX)">
+              <button id="btn-audio-toggle" class="retro-btn-small"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:13px;height:13px;"><path d="M3 6.2h2.4l3.2-2.6v8.8L5.4 9.8H3V6.2z"/><path d="M11 5.8a3.2 3.2 0 0 1 0 4.4M12.8 4.2a5.4 5.4 0 0 1 0 7.6"/></svg> เสียง</button>
+              <input id="sfx-vol-slider" type="range" min="0" max="100" value="80" class="pixel-vol-slider" />
+            </div>
+            <div class="hud-popover-sep"></div>
+            <button id="btn-surrender" class="retro-btn-small surrender-btn" title="กดยอมแพ้เพื่อจบการต่อสู้และไปร้านค้าทันที"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:13px;height:13px;"><path d="M4 2.5v11M4 3.2h8l-1.8 2.6L12 8.4H4"/></svg> ยอมแพ้ (จบด่าน)</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Top Boss Health Bar (Appears on Boss Waves) -->
+    <div id="boss-bar-container" class="boss-bar-container hidden">
+      <div class="boss-bar-header">
+        <span id="boss-name" class="neon-red">บอสปีศาจ</span>
+        <span id="boss-phase-badge" class="boss-phase-badge">เฟส 1: บาเรียเวทมนตร์</span>
+      </div>
+      <div class="boss-health-bar">
+        <div id="boss-hp-fill" class="boss-hp-fill"></div>
+        <div id="boss-shield-fill" class="boss-shield-fill"></div>
+      </div>
+    </div>
+
+    <!-- Cinematic Full-screen Boss Warning Screen Overlay -->
+    <div id="boss-warning-overlay" class="boss-warning-overlay hidden">
+      <div class="boss-hazard-stripe stripe-top">บอสปรากฏตัว! &bull; เตรียมรับมือ!</div>
+      <div class="boss-warning-box">
+        <div class="boss-alert-icon"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:36px;height:36px;color:#e0b266;"><path d="M4 9.5V7.2a4 4 0 1 1 8 0v2.3c0 1.1-.7 2-1.8 2.2v1.3H5.8v-1.3C4.7 11.5 4 10.6 4 9.5z" fill="currentColor" fill-opacity="0.2"/><circle cx="6.3" cy="7.8" r="0.8" fill="currentColor"/><circle cx="9.7" cy="7.8" r="0.8" fill="currentColor"/></svg></div>
+        <h1 id="boss-warning-title" class="boss-warning-title">บอสปีศาจตื่นขึ้นแล้ว!</h1>
+        <p id="boss-warning-sub" class="boss-warning-sub"></p>
+      </div>
+      <div class="boss-hazard-stripe stripe-bottom">บอสปรากฏตัว! &bull; เตรียมรับมือ!</div>
+    </div>
+
+    <!-- Center Wave/Boss Announcement Banner -->
+    <div id="announcement-banner" class="hidden">
+      <h2 id="announcement-title">เวฟที่ 1</h2>
+      <p id="announcement-subtitle">ปกป้องคริสตัลศักดิ์สิทธิ์!</p>
+    </div>
+
+    <!-- Bottom Weapon Slots Control Panel -->
+    <footer id="bottom-slots-bar">
+      <div class="slots-container" id="slots-container">
+        <!-- Rendered dynamically by HUD.js -->
+      </div>
+    </footer>
+
+    <!-- Game Over Modal Screen (Royal Unrolled Battle Scroll + Crimson Wax Seal) -->
+    <div id="game-over-modal" class="modal-overlay hidden">
+      <div class="modal-card battle-scroll-card">
+        <div class="scroll-roller scroll-roller-top"></div>
+        <div class="scroll-wax-seal" aria-hidden="true">
+          <svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:20px;height:20px;color:#fde68a;"><path d="M12.5 3.5L6.5 9.5M4.5 7.5l4 4M3.5 12.5l2-2M12.5 3.5l-3 .5.5 2.5"/></svg>
+        </div>
+        <div class="scroll-parchment">
+          <div class="scroll-header">
+            <span class="scroll-subtitle">รายงานผลการรบ</span>
+            <h1 class="neon-red" style="margin: 2px 0 0; font-size: 24px;">คริสตัลพังทลาย!</h1>
+          </div>
+          <div class="scroll-columns">
+            <div class="scroll-col-left">
+              <div class="run-stats-grid" style="margin: 0;">
+                <div class="stat-row">
+                  <span>รอดชีวิตได้:</span>
+                  <span id="stat-waves" class="stat-val neon-yellow">0</span>
+                </div>
+                <div class="stat-row">
+                  <span>กำจัดปีศาจได้:</span>
+                  <span id="stat-kills" class="stat-val neon-cyan">0</span>
+                </div>
+                <div class="stat-row">
+                  <span>ดาเมจรวมที่ทำได้:</span>
+                  <span id="stat-total-damage" class="stat-val neon-gold">0</span>
+                </div>
+                <div class="stat-row">
+                  <span>เหรียญรางวัลที่ได้รับ:</span>
+                  <span id="stat-salvage" class="stat-val neon-green">+0</span>
+                </div>
+                <div class="stat-row highlight">
+                  <span>เหรียญทองสะสมทั้งหมด:</span>
+                  <span id="stat-total-coins" class="stat-val neon-green">0</span>
+                </div>
+                <div class="stat-row">
+                  <span>ผลึกดาวที่ได้รับ:</span>
+                  <span id="stat-shards-earned" class="stat-val neon-cyan">+0</span>
+                </div>
+                <div class="stat-row highlight">
+                  <span>ผลึกดาวสะสมทั้งหมด:</span>
+                  <span id="stat-total-shards" class="stat-val neon-cyan">0</span>
+                </div>
+                <div class="stat-row record-row">
+                  <span>สถิติสูงสุดตลอดกาล:</span>
+                  <span id="stat-best-wave" class="stat-val neon-gold">เวฟ 1</span>
+                </div>
+              </div>
+              <div id="new-record-badge" class="new-record-badge hidden" style="margin-top: 8px; text-align: center;">
+                สถิติสูงสุดใหม่! (NEW RECORD)
+              </div>
+              <div id="gameover-unlock-banner" class="hidden" style="margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: #2b1a12; border: 1.5px solid #c89b54; color: #f6e7c8; font-size: 11.5px; line-height: 1.45; text-align: left;"></div>
+            </div>
+            <div class="scroll-col-right">
+              <div id="damage-breakdown-list" class="scroll-mvp-list"></div>
+            </div>
+          </div>
+          <div class="modal-actions scroll-actions">
+            <button id="btn-open-shop" class="retro-btn neon-btn-gold"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:14px;height:14px;"><path d="M2.5 3.5h4.2a1.8 1.8 0 0 1 1.3.6 1.8 1.8 0 0 1 1.3-.6h4.2v9.2H9.3a1.8 1.8 0 0 0-1.3.6 1.8 1.8 0 0 0-1.3-.6H2.5V3.5z"/><path d="M8 4.2v9"/></svg> เปิดบันทึกผู้พิทักษ์ขนฟู <span id="gameover-shop-badge" class="tab-new-badge hidden">ใหม่!</span></button>
+            <button id="btn-retry" class="retro-btn neon-btn-green"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:14px;height:14px;"><path d="M12.8 8a4.8 4.8 0 1 1-1.3-3.3M12.8 3.2v2.4h-2.4"/></svg> เล่นอีกครั้ง</button>
+          </div>
+        </div>
+        <div class="scroll-roller scroll-roller-bottom"></div>
+      </div>
+    </div>
+
+    <!-- In-Game Pixel Confirmation Modal -->
+    <div id="confirm-modal" class="modal-overlay hidden" style="z-index: 70;">
+      <div class="modal-card" style="width: 460px;">
+        <div class="book-pages">
+          <h2 id="confirm-title" class="neon-red" style="margin-bottom: 12px;">ยืนยันการยอมแพ้?</h2>
+          <p id="confirm-message" style="font-size: 14px; line-height: 1.65; color: #2c1e16; margin-bottom: 22px;">
+            คุณต้องการยอมแพ้ในการต่อสู้รอบนี้เลยหรือไม่?<br>
+            <span style="color: #8a5a00; font-size: 12.5px; font-weight: 600;">(เหรียญทองและสถิติที่ได้รับในรอบนี้จะถูกบันทึกทั้งหมด)</span>
+          </p>
+          <div class="modal-actions">
+            <button id="btn-confirm-cancel" class="retro-btn neon-btn-blue">สู้ต่อ</button>
+            <button id="btn-confirm-ok" class="retro-btn neon-btn-red">ยอมแพ้</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- R&D Meta-Progression Shop Modal (True 2-Page Physical Open Hardcover Grimoire) -->
+    <div id="shop-modal" class="modal-overlay hidden">
+      <div class="modal-card shop-card">
+        <!-- Protruding Cloth Bookmark Index Tabs above the Hardcover -->
+        <div class="shop-tabs book-top-tabs">
+          <button class="tab-btn active" data-tab="squad"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:14px;height:14px;"><path d="M12.5 3.5L6.5 9.5M4.5 7.5l4 4M3.5 12.5l2-2M12.5 3.5l-3 .5.5 2.5"/></svg> ผู้พิทักษ์</button>
+          <button class="tab-btn" data-tab="defense"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:14px;height:14px;"><path d="M8 1.8l4.2 5.2L8 14.2 3.8 7 8 1.8z"/></svg> วิหารคริสตัล <span id="defense-tab-badge" class="tab-new-badge hidden">ใหม่!</span></button>
+          <button class="tab-btn" data-tab="bestiary"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:14px;height:14px;"><path d="M2.5 3.5h4.2a1.8 1.8 0 0 1 1.3.6 1.8 1.8 0 0 1 1.3-.6h4.2v9.2H9.3a1.8 1.8 0 0 0-1.3.6 1.8 1.8 0 0 0-1.3-.6H2.5V3.5z"/><path d="M8 4.2v9"/></svg> กองทัพมืด <span id="bestiary-tab-badge" class="tab-new-badge hidden">ใหม่!</span></button>
+        </div>
+
+        <!-- Floating Bank & Close Tab above Right Cover -->
+        <div class="book-floating-controls">
+          <div class="shop-bank">
+            <span data-tip-icon="coin" data-tip-title="เหรียญทองสะสม" data-tip-body="ใช้รับเลี้ยงสัตว์ผู้พิทักษ์ อัปเกรดค่าพลัง และเสริมความแข็งแกร่งให้คริสตัล" style="display:inline-flex;align-items:center;gap:4px;cursor:help;"><svg class="ui-svg-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" style="width:16px;height:16px;flex-shrink:0;"><circle cx="8" cy="8" r="6.4" fill="#d97706" stroke="#3b2316" stroke-width="1.3"/><circle cx="8" cy="8" r="4.9" fill="#fbbf24"/><circle cx="7.4" cy="7.2" r="3.4" fill="#fde047"/><path d="M8 4.4l.85 2.15 2.15.85-2.15.85L8 10.4l-.85-2.15L5 7.4l2.15-.85z" fill="#fffbeb" stroke="#b45309" stroke-width="0.55"/></svg><span id="shop-coins" class="neon-green">0</span></span>
+            <span style="opacity:0.35;margin:0 5px;">|</span>
+            <span data-tip-icon="starShard" data-tip-title="ผลึกดาว" data-tip-body="ดรอปจากการปราบบอส และมีโอกาสดรอปจากหีบสมบัติ ใช้ปลดผนึกเลเวลและตื่นรู้" style="display:inline-flex;align-items:center;gap:4px;color:#67e8f9;font-weight:800;cursor:help;"><svg class="ui-svg-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" style="width:16px;height:16px;flex-shrink:0;"><path d="M8 1.2L13.1 6.4 8 14.8 2.9 6.4z" fill="#0284c7" stroke="#1e1b4b" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 1.9L12.1 6.4 8 13.5 3.9 6.4z" fill="#38bdf8"/><path d="M8 1.9L11.7 6.4H8z" fill="#bae6fd"/><path d="M8 4.6l.8 1.8 1.8.8-1.8.8L8 9.8l-.8-1.8-1.8-.8 1.8-.8z" fill="#ffffff"/></svg><span id="shop-shards">0</span></span>
+          </div>
+          <button id="btn-close-shop" class="retro-btn-small close-btn" title="ปิดตำรา">✕</button>
+        </div>
+
+        <div class="book-ribbon"></div>
+
+        <!-- True 2-Page Spread Content Area -->
+        <div class="shop-tab-content" id="shop-content-area" style="padding: 0; overflow: visible;">
+          <!-- Rendered dynamically by ShopView.js as .book-spread (.book-page-left + .book-page-right) -->
+        </div>
+
+        <div class="book-floating-footer">
+          <button id="btn-shop-start-run" class="retro-btn neon-btn-gold"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:15px;height:15px;"><path d="M12.5 3.5L6.5 9.5M4.5 7.5l4 4M3.5 12.5l2-2M12.5 3.5l-3 .5.5 2.5"/></svg> ออกผจญภัย</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start / Title Screen Overlay (Closed Ornate Leather Hardcover Book) -->
+    <div id="start-modal" class="modal-overlay">
+      <div class="modal-card title-card">
+        <!-- Raised Spine Binding Ribs on Left Edge -->
+        <div class="cover-spine-bands" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <!-- Gold-Foil Double Inner Frame & Corner Ornaments -->
+        <div class="cover-foil-frame" aria-hidden="true">
+          <span class="foil-corner fc-tl"></span>
+          <span class="foil-corner fc-tr"></span>
+          <span class="foil-corner fc-bl"></span>
+          <span class="foil-corner fc-br"></span>
+        </div>
+        <!-- Brass Leather Clasp with Glowing Sanctuary Crystal on Right Edge -->
+        <div class="cover-clasp" aria-hidden="true">
+          <div class="cover-clasp-gem"></div>
+        </div>
+        <!-- Hanging Crimson Bookmark Ribbon at Bottom -->
+        <div class="cover-ribbon" aria-hidden="true"></div>
+
+        <div class="cover-top-title">
+          <span class="cover-diamond">◆</span>
+          <span>บันทึกผู้พิทักษ์ขนฟู</span>
+          <span class="cover-diamond">◆</span>
+        </div>
+
+        <div class="title-logo-wrapper">
+          <img id="game-logo" src="assets/logo_pixel.png" alt="Fluffy Armageddon - The Fluff Guardians" class="title-logo-img" />
+        </div>
+
+        <!-- Subtle Engraved Save Progress Line (Visible if save exists) -->
+        <div id="save-info-box" class="save-info-box hidden">
+          <div class="save-info-stats">
+            <span>เวฟสูงสุด <b id="save-wave">1</b></span>
+            <span class="save-sep">·</span>
+            <span>ผู้พิทักษ์ <b id="save-animals">1</b>/10</span>
+            <span class="hidden"><b id="save-coins">0</b><b id="save-shards">0</b></span>
+          </div>
+        </div>
+
+        <!-- Title Action Buttons -->
+        <div class="title-actions">
+          <button id="btn-continue-game" class="retro-btn neon-btn-gold pulse-btn hidden"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:14px;height:14px;"><path d="M2.5 3.5h4.2a1.8 1.8 0 0 1 1.3.6 1.8 1.8 0 0 1 1.3-.6h4.2v9.2H9.3a1.8 1.8 0 0 0-1.3.6 1.8 1.8 0 0 0-1.3-.6H2.5V3.5z"/><path d="M8 4.2v9"/></svg> เปิดบันทึกต่อ</button>
+          <button id="btn-title-shop" class="retro-btn neon-btn-gold hidden"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:14px;height:14px;"><path d="M2.5 3.5h4.2a1.8 1.8 0 0 1 1.3.6 1.8 1.8 0 0 1 1.3-.6h4.2v9.2H9.3a1.8 1.8 0 0 0-1.3.6 1.8 1.8 0 0 0-1.3-.6H2.5V3.5z"/><path d="M8 4.2v9"/></svg> เปิดบันทึกผู้พิทักษ์ขนฟู</button>
+          <button id="btn-start-game" class="retro-btn neon-btn-gold pulse-btn"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:15px;height:15px;"><path d="M12.5 3.5L6.5 9.5M4.5 7.5l4 4M3.5 12.5l2-2M12.5 3.5l-3 .5.5 2.5"/></svg> เริ่มจารึกบันทึก</button>
+          <button id="btn-new-game" class="btn-reset-save-subtle hidden" title="ล้างบันทึกเดิมและเริ่มต้นบันทึกใหม่ทั้งหมด"><svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:12px;height:12px;"><path d="M12.8 8a4.8 4.8 0 1 1-1.3-3.3M12.8 3.2v2.4h-2.4"/></svg> เริ่มบันทึกใหม่</button>
+        </div>
+
+        <div class="cover-bottom-colophon"><span id="cover-version">v0.5.66</span></div>
+      </div>
+    </div>
+
+    <!-- Book-Dive Crystal Portal Transition Overlay -->
+    <div id="battle-portal-overlay" class="battle-portal-overlay hidden" aria-hidden="true">
+      <div class="battle-portal-glow"></div>
+    </div>
+
+  </div>
+
+  <!-- Development Mode: Loads ES Modules directly from src/ (run with 'npm start' or Live Server) -->
+  <script type="module" src="src/main.js"></script>
+  <script>
+    if (window.location.protocol === 'file:') {
+      console.info('💡 สำหรับการเล่นแบบดับเบิลคลิกไฟล์เดียว สามารถเปิดไฟล์ Fluffy_Armageddon.html ได้เลยครับ');
+    }
+  </script>
+</body>
+</html>
+

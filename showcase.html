@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fluffy Armageddon — Interactive Skill & Boss Test Studio</title>
+  <link rel="icon" type="image/png" href="assets/logo_pixel.png">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;800&family=Share+Tech+Mono&display=swap');
+
+    :root {
+      --bg: #0b0d16;
+      --panel: #151928;
+      --card: #1c2235;
+      --border: #334155;
+      --gold: #fbbf24;
+      --cyan: #38bdf8;
+      --pink: #f472b6;
+      --purple: #c084fc;
+      --green: #4ade80;
+      --red: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: #e2e8f0;
+      font-family: 'Kanit', sans-serif;
+      min-height: 100vh;
+      padding: 16px 20px 36px;
+    }
+
+    .app-shell {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    /* Top Header + Mode Tabs */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: #1b1426;
+      border: 2px solid #8f6b3e;
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fef08a;
+      letter-spacing: 0.3px;
+    }
+
+    .brand small {
+      display: block;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      background: #24193a;
+      color: #cbd5e1;
+      border: 1.5px solid #59338a;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-family: 'Kanit', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .nav-tab:hover {
+      border-color: var(--gold);
+      color: #fff;
+    }
+
+    .nav-tab.active {
+      background: linear-gradient(180deg, #6d28d9, #4c1d95);
+      border-color: var(--gold);
+      color: #fef08a;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.3);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chk-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      background: #24193a;
+      border: 1px solid #59338a;
+      border-radius: 7px;
+      padding: 5px 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .chk-pill input { accent-color: var(--gold); cursor: pointer; }
+
+    /* Tab Panes */
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* 2-Column Lab Layout */
+    .lab-layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .lab-layout { grid-template-columns: 1fr; }
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 6px;
+    }
+
+    .roster-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .roster-btn {
+      background: #1e2538;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-family: 'Kanit', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.12s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .roster-btn:hover { border-color: var(--cyan); color: #fff; }
+    .roster-btn.active {
+      background: #312e81;
+      border-color: var(--gold);
+      color: #fef08a;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.25);
+    }
+
+    .roster-btn.boss-tag {
+      border-color: #9f1239;
+      background: #2b1423;
+    }
+    .roster-btn.boss-tag.active {
+      background: #7f1d1d;
+      border-color: var(--gold);
+      color: #fef08a;
+    }
+
+    .ctrl-section {
+      border-top: 1px solid #263046;
+      padding-top: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn {
+      background: #232b42;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-family: 'Kanit', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .btn:hover { border-color: var(--cyan); color: #fff; }
+    .btn.active {
+      background: #4f46e5;
+      border-color: var(--cyan);
+      color: #fff;
+    }
+    .btn.primary {
+      background: linear-gradient(180deg, #0284c7, #0369a1);
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    .btn.gold {
+      background: linear-gradient(180deg, #d97706, #b45309);
+      border-color: #fde047;
+      color: #fff;
+    }
+    .btn.danger {
+      background: linear-gradient(180deg, #e11d48, #9f1239);
+      border-color: #fda4af;
+      color: #fff;
+    }
+
+    .perk-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .perk-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      background: #1a2033;
+      border: 1px solid #2d3852;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .perk-item input { margin-top: 3px; accent-color: var(--gold); }
+    .perk-item b { color: #fef08a; display: block; font-size: 12px; }
+    .perk-item span { color: #94a3b8; font-size: 11px; line-height: 1.25; }
+
+    /* Main Stage */
+    .stage-panel {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stage-info h2 {
+      font-size: 17px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .stage-info p {
+      font-size: 12.5px;
+      color: #94a3b8;
+    }
+
+    .stage-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: #1e2538;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .pill b { color: var(--gold); }
+
+    .stage-canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      display: block;
+      border-radius: 10px;
+      border: 2px solid #4c1d95;
+      background: #0e091a;
+      cursor: crosshair;
+    }
+
+    .stage-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+      padding-top: 2px;
+    }
+
+    /* Slider rows for Crystal Lab */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .slider-row label b { color: var(--cyan); }
+    .slider-row input[type="range"] { width: 100%; accent-color: var(--gold); }
+
+    /* Balance Panel */
+    .balance-panel {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .balance-inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 8px;
+    }
+    .bal-field {
+      background: #1a2033;
+      border: 1px solid #2d3852;
+      border-radius: 7px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .bal-field label { font-size: 11px; color: #cbd5e1; }
+    .bal-field input {
+      background: #0f1322;
+      color: #fef08a;
+      border: 1px solid #475569;
+      border-radius: 5px;
+      padding: 4px 6px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+    }
+    .bal-table-wrap { overflow-x: auto; max-height: 360px; border: 1px solid #2d3852; border-radius: 8px; }
+    .bal-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .bal-table th, .bal-table td { padding: 6px 8px; border-bottom: 1px solid #263046; text-align: left; }
+    .bal-table th { position: sticky; top: 0; background: #1e2538; color: var(--gold); }
+    .bal-export-box {
+      width: 100%;
+      height: 110px;
+      background: #0f1322;
+      color: #93c5fd;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11.5px;
+    }
+    /* Gallery Tab */
+    .gallery-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 14px;
+    }
+    .gal-card {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .gal-card.is-boss { border-color: #9f1239; }
+    .gal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .gal-head b { font-size: 15px; color: #fef08a; }
+    .gal-head span {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #24193a;
+      border: 1px solid #59338a;
+      color: #cbd5e1;
+    }
+    .gal-pair {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 10px;
+    }
+    .gal-box {
+      background: #0e091a;
+      border: 1px solid #2d3852;
+      border-radius: 9px;
+      height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .gal-box.art-box {
+      background: #f5ebd6;
+      cursor: zoom-in;
+    }
+    .gal-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 4px;
+    }
+    .gal-box canvas {
+      image-rendering: pixelated;
+    }
+    .gal-tag {
+      position: absolute;
+      bottom: 4px;
+      left: 6px;
+      font-size: 10.5px;
+      color: #e2e8f0;
+      background: rgba(14, 9, 26, 0.82);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .gal-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(8, 6, 16, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .gal-lightbox.open { display: flex; }
+    .gal-lightbox-card {
+      background: #1b1426;
+      border: 2px solid #c89b54;
+      border-radius: 14px;
+      padding: 14px;
+      max-width: 90vw;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.75);
+    }
+    .gal-lightbox-card img {
+      max-width: 82vw;
+      max-height: 76vh;
+      object-fit: contain;
+      border-radius: 10px;
+      background: #f5ebd6;
+    }
+    .gal-lightbox-card b { font-size: 17px; color: #fef08a; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Compact Top Bar + 4 Focused Tabs -->
+    <header class="topbar">
+      <div class="brand">
+        <div>
+          <h1>🐾 Fluffy Armageddon — Test Studio</h1>
+          <small>ทดสอบทีละตัว ทีละสกิล ด้วยเอนจินเกมจริง</small>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" id="main-tabs">
+        <button class="nav-tab active" data-tab="boss">👑 บอส & ศัตรู</button>
+        <button class="nav-tab" data-tab="guardian">🐾 สกิลผู้พิทักษ์</button>
+        <button class="nav-tab" data-tab="crystal">💎 วิหารคริสตัล</button>
+        <button class="nav-tab" data-tab="gallery">🎨 ภาพวาด & Pixel</button>
+      </nav>
+
+      <div class="topbar-right">
+        <label class="chk-pill">
+          <input type="checkbox" id="chk-enable-sfx" checked />
+          🔊 เสียงเอฟเฟกต์
+        </label>
+      </div>
+    </header>
+
+    <!-- TAB 1: BOSS & ENEMY LAB -->
+    <section class="tab-pane active" id="tab-boss">
+      <div class="lab-layout">
+        <aside class="sidebar">
+          <div>
+            <div class="panel-title">👑 เลือกบอส (4 ตัว)</div>
+            <div class="roster-list" id="boss-roster"></div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="panel-title">👹 หรือเลือกศัตรูทั่วไป</div>
+            <div class="roster-list" id="enemy-roster" style="max-height: 195px;"></div>
+          </div>
+
+          <div class="ctrl-section" id="boss-phase-panel">
+            <div class="panel-title">🔥 เลือกเฟสบอส</div>
+            <div class="btn-row" id="boss-phase-btns">
+              <button class="btn active" data-phase="1">Phase 1</button>
+              <button class="btn" data-phase="2">Phase 2</button>
+              <button class="btn" data-phase="3">Phase 3</button>
+            </div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="panel-title">⏱️ ความเร็ว & ควบคุม</div>
+            <div class="btn-row">
+              <button class="btn bl-speed" data-speed="0.5">0.5×</button>
+              <button class="btn bl-speed active" data-speed="1">1×</button>
+              <button class="btn bl-speed" data-speed="2">2×</button>
+              <button class="btn" id="btn-bl-pause">⏸️ หยุด</button>
+            </div>
+          </div>
+        </aside>
+
+        <main class="stage-panel">
+          <div class="stage-header">
+            <div class="stage-info">
+              <h2 id="bl-title">ราชันย์มิติ</h2>
+              <p id="bl-desc">เลือกบอสหรือศัตรูทางซ้าย แล้วกดปุ่มด้านล่างเพื่อทดสอบสกิลและเอฟเฟกต์ทีละอย่าง</p>
+            </div>
+            <div class="stage-pills">
+              <span class="pill">สถานะ: <b id="bl-phase-pill">PHASE 1</b></span>
+              <span class="pill">💎 คริสตัล: <b id="bl-hp-pill">100%</b></span>
+              <span class="pill">สมุน: <b id="bl-minions-pill">0</b></span>
+            </div>
+          </div>
+
+          <canvas id="boss-lab-canvas" class="stage-canvas" width="1280" height="720"></canvas>
+
+          <div class="stage-actions" id="bl-dynamic-actions">
+            <!-- Populated dynamically per selected boss/enemy -->
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <!-- TAB 2: GUARDIAN SKILL LAB -->
+    <section class="tab-pane" id="tab-guardian">
+      <div class="lab-layout">
+        <aside class="sidebar">
+          <div>
+            <div class="panel-title">🐾 เลือกผู้พิทักษ์ (ทีละ 1 ตัว)</div>
+            <div class="roster-list" id="guardian-roster"></div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="panel-title">✨ เปิด/ปิด Perk ของตัวนี้</div>
+            <div class="perk-list" id="guardian-perk-list"></div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="panel-title">🎯 เป้าหมายทดสอบ</div>
+            <div class="btn-row">
+              <button class="btn gl-target active" data-target="dummy">หุ่นซ้อมเดี่ยว</button>
+              <button class="btn gl-target" data-target="swarm">ฝูงก็อบลิน</button>
+              <button class="btn gl-target" data-target="armor">เกราะหนา</button>
+              <button class="btn gl-target" data-target="shield">บาเรียเวท</button>
+            </div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="panel-title">⏱️ ความเร็ว & สถานะ</div>
+            <div class="btn-row" style="margin-bottom: 6px;">
+              <button class="btn gl-speed" data-speed="0.5">0.5×</button>
+              <button class="btn gl-speed active" data-speed="1">1×</button>
+              <button class="btn gl-speed" data-speed="2">2×</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn gl-state active" data-state="idle">ปกติ</button>
+              <button class="btn gl-state" data-state="reloading">ป้อนอาหาร</button>
+              <button class="btn gl-state" data-state="hungry">หิว</button>
+              <button class="btn gl-state" data-state="silenced">โดนคำสาป</button>
+            </div>
+          </div>
+        </aside>
+
+        <main class="stage-panel">
+          <div class="stage-header">
+            <div class="stage-info">
+              <h2 id="gl-title">เป็ดน้อยนักแม่นปืน</h2>
+              <p id="gl-desc">ทดสอบสกิลและเอฟเฟกต์ของผู้พิทักษ์ทีละตัว (คลิกบนสนามเพื่อเรียกศัตรูเพิ่มตรงจุดที่คลิกได้)</p>
+            </div>
+            <div class="stage-pills">
+              <span class="pill">ดาเมจรวม: <b id="gl-dmg-pill">0</b></span>
+              <span class="pill">ศัตรูในฉาก: <b id="gl-enemies-pill">0</b></span>
+            </div>
+          </div>
+
+          <canvas id="guardian-lab-canvas" class="stage-canvas" width="960" height="540"></canvas>
+
+          <div class="stage-actions">
+            <button class="btn primary" id="btn-gl-fire">🔥 ยิงสกิลทันที</button>
+            <button class="btn gold" id="btn-gl-unicorn-hold" style="display:none;">🦄 กดค้างชาร์จยูนิคอร์น</button>
+            <label class="chk-pill">
+              <input type="checkbox" id="chk-gl-autofire" checked />
+              🎯 ยิงอัตโนมัติ
+            </label>
+            <button class="btn" id="btn-gl-respawn">🔄 รีเซ็ตเป้าหมาย</button>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <!-- TAB 3: CRYSTAL EVOLUTION LAB -->
+    <section class="tab-pane" id="tab-crystal">
+      <div class="lab-layout">
+        <aside class="sidebar">
+          <div class="panel-title">💎 ปรับแต่งวิหารคริสตัลแบบเรียลไทม์</div>
+
+          <div class="slider-row">
+            <label>❤️ เลเวลพลังชีวิต (HP Lv) <b id="cl-hp-lvl-val">0</b></label>
+            <input type="range" id="cl-hp-lvl" min="0" max="35" step="1" value="0" />
+          </div>
+
+          <div class="slider-row">
+            <label>🛡️ เลเวลเกราะวิหาร (Armor Lv) <b id="cl-armor-lvl-val">0</b></label>
+            <input type="range" id="cl-armor-lvl" min="0" max="35" step="1" value="0" />
+          </div>
+
+          <div class="slider-row">
+            <label>⏳ เวทแห่งกาลเวลา (Speed) <b id="cl-speed-val">1×</b></label>
+            <input type="range" id="cl-speed" min="1" max="4" step="1" value="1" />
+          </div>
+
+          <div class="slider-row">
+            <label>🔮 จำนวนรูนคริสตัล <b id="cl-runes-val">0</b></label>
+            <input type="range" id="cl-runes" min="0" max="3" step="1" value="0" />
+          </div>
+
+          <div class="slider-row">
+            <label>🩸 เลือดคริสตัลปัจจุบัน <b id="cl-hp-pct-val">100%</b></label>
+            <input type="range" id="cl-hp-pct" min="10" max="100" step="5" value="100" />
+          </div>
+
+          <div class="slider-row">
+            <label>🐾 จำนวนผู้พิทักษ์รอบแท่น <b id="cl-slots-val">5</b></label>
+            <input type="range" id="cl-slots" min="0" max="10" step="1" value="5" />
+          </div>
+
+          <div class="ctrl-section">
+            <div class="panel-title">⚡ พรีเซ็ตด่วน</div>
+            <div class="btn-row">
+              <button class="btn" id="btn-cl-lv0">เริ่มต้น Lv.0</button>
+              <button class="btn" id="btn-cl-mid">กลางเกม Lv.15</button>
+              <button class="btn gold" id="btn-cl-max">ขั้นสูงสุด Lv.30 + 3 รูน</button>
+              <button class="btn danger" id="btn-cl-crit">วิกฤต HP 20%</button>
+            </div>
+          </div>
+        </aside>
+
+        <main class="stage-panel">
+          <div class="stage-header">
+            <div class="stage-info">
+              <h2>💎 พรีวิววิวัฒนาการวิหารคริสตัล (Real BaseCore)</h2>
+              <p>เลื่อนแถบด้านซ้ายเพื่อดูการเปลี่ยนแปลงของคริสตัล แท่นเกราะ วงแหวนกาลเวลา และรูนโคจรแบบเรียลไทม์</p>
+            </div>
+          </div>
+          <canvas id="crystal-lab-canvas" class="stage-canvas" width="960" height="540"></canvas>
+        </main>
+      </div>
+    </section>
+
+    <!-- TAB 4: ARTWORK & PIXEL GALLERY -->
+    <section class="tab-pane" id="tab-gallery">
+      <div class="gallery-toolbar">
+        <div class="btn-row">
+          <button class="btn gal-filter active" data-filter="all">ทั้งหมด (30)</button>
+          <button class="btn gal-filter" data-filter="guardian">🐾 ผู้พิทักษ์ (10)</button>
+          <button class="btn gal-filter" data-filter="boss">👑 บอส (4)</button>
+          <button class="btn gal-filter" data-filter="enemy">👹 ศัตรู (16)</button>
+        </div>
+        <div class="btn-row">
+          <span style="font-size:12px;color:#fbbf24;align-self:center;">🔍 ซูม Pixel:</span>
+          <button class="btn gal-zoom" data-zoom="1.2">1.2×</button>
+          <button class="btn gal-zoom active" data-zoom="1.5">1.5×</button>
+          <button class="btn gal-zoom" data-zoom="2.0">2.0×</button>
+          <label class="chk-pill">
+            <input type="checkbox" id="chk-gal-flash" />
+            ⚡ แฟลชโดนตี
+          </label>
+        </div>
+      </div>
+      <div class="gallery-grid" id="gallery-grid"></div>
+    </section>
+  </div>
+
+  <!-- Full-size Artwork Lightbox -->
+  <div class="gal-lightbox" id="gal-lightbox">
+    <div class="gal-lightbox-card">
+      <b id="gal-lb-title"></b>
+      <img id="gal-lb-img" src="" alt="" />
+      <span style="font-size:12px;color:#94a3b8;">คลิกตรงไหนก็ได้เพื่อปิด</span>
+    </div>
+  </div>
+
+  <script type="module" src="src/showcase.js"></script>
+</body>
+</html>

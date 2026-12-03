@@ -1,0 +1,28 @@
+{
+  "name": "fluffy-armageddon",
+  "version": "1.0.23",
+  "description": "Fluffy Armageddon - Quirky Fantasy Roguelite Base Defense game",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "build": "node build.mjs",
+    "build:showcase": "node build.mjs --showcase-only",
+    "balance": "node --no-warnings scripts/balance-sim.mjs",
+    "sim": "node --no-warnings scripts/balance-sim.mjs",
+    "test": "node --no-warnings scripts/test-game.mjs",
+    "perf": "node --no-warnings scripts/perf-bench.mjs",
+    "check": "npm test && npm run perf",
+    "build:patch": "node build.mjs --bump=patch",
+    "build:minor": "node build.mjs --bump=minor",
+    "build:major": "node build.mjs --bump=major"
+  },
+  "keywords": [
+    "game",
+    "fluffy-armageddon",
+    "roguelite",
+    "pixel-art",
+    "tower-defense"
+  ],
+  "author": "",
+  "license": "MIT"
+}
