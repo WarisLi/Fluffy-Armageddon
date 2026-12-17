@@ -14,6 +14,15 @@ export class HUD {
     // DOM Elements
     this.waveDisplay = document.getElementById('wave-display');
     this.topBestWave = document.getElementById('top-best-wave');
+    this.waveProgressTrack = document.getElementById('wave-progress-track');
+    this.waveTrackFill = document.getElementById('wave-track-fill');
+    this.waveTrackNodes = document.getElementById('wave-track-nodes');
+    this._waveNodeMap = new Map();
+    this._lastWaveTrackWave = -1;
+    this._visualWaveCursor = 0;
+    this._maxTargetCursor = 0;
+    this._lastRenderedCursorX = -9999;
+    this._lastWaveTrackTime = 0;
     this.coreHpFill = document.getElementById('core-hp-fill');
     this.coreHpText = document.getElementById('core-hp-text');
     this.scrapDisplay = document.getElementById('scrap-display');
@@ -153,7 +162,7 @@ export class HUD {
     }
   }
 
-  updateTopBar(wave, hp, maxHp, totalCoins, runCoins, highestWave = 1, runShards = 0) {
+  updateTopBar(wave, hp, maxHp, totalCoins, runCoins, highestWave = 1, runShards = 0, waveProgress = 0) {
     if (this.shardsDisplay) {
       this.shardsDisplay.textContent = (runShards || 0).toLocaleString();
     }
@@ -162,6 +171,8 @@ export class HUD {
     if (this.topBestWave) {
       this.topBestWave.textContent = Math.max(wave, highestWave);
     }
+
+    this.updateWaveProgressBar(wave, waveProgress);
 
     if (this.coreHpFill && this.coreHpText) {
       const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
@@ -177,6 +188,120 @@ export class HUD {
 
     if (this.scrapDisplay) {
       this.scrapDisplay.textContent = (runCoins || 0).toLocaleString();
+    }
+  }
+
+  _getWaveNodeMeta(w) {
+    if (w % 10 === 0) {
+      return {
+        type: 'boss',
+        tipTitle: `เวฟ ${w} — ศึกราชันย์บอส`,
+        tipBody: 'เตรียมรับมือศัตรูระดับบอสสุดโหด!',
+        icon: '<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M8 1.5C4.7 1.5 2.5 3.8 2.5 6.8c0 1.8.8 3.2 2 4v1.7c0 .5.4.9.9.9h5.2c.5 0 .9-.4.9-.9v-1.7c1.2-.8 2-2.2 2-4 0-3-2.2-5.3-5.5-5.3zm-2 6.3a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4zm4 0a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4zm-3.2 3.2h2.4v1H6.8v-1z"/></svg>'
+      };
+    }
+    if (w % 10 === 5) {
+      return {
+        type: 'special',
+        tipTitle: `เวฟ ${w} — ศึกจู่โจมพิเศษ`,
+        tipBody: 'ฝูงศัตรูรูปแบบพิเศษบุกประชิดคริสตัล!',
+        icon: '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l9.5-9.5M9.5 3h3.5v3.5M13 13L3.5 3.5M6.5 3H3v3.5"/></svg>'
+      };
+    }
+    if (w % 10 === 3 || w % 10 === 8) {
+      return {
+        type: 'chest',
+        tipTitle: `เวฟ ${w} — หีบสมบัติลับ`,
+        tipBody: 'เคลียร์เวฟเพื่อปลดล็อกมินิเกมหีบสมบัติรับทองและผลึกดาว!',
+        icon: '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M2.5 5.5A2 2 0 0 1 4.5 3.5h7a2 2 0 0 1 2 2V7H2.5V5.5zm0 2.5h11v4a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 12V8zm4.5 0v2.2h2V8H7z"/></svg>'
+      };
+    }
+    return {
+      type: 'normal',
+      tipTitle: `เวฟ ${w}`,
+      tipBody: 'เวฟการรบทั่วไป',
+      icon: null
+    };
+  }
+
+  updateWaveProgressBar(wave, rawProgress = 0) {
+    if (!this.waveProgressTrack || !this.waveTrackNodes || !this.waveTrackFill) return;
+    const currentWave = Math.max(1, Math.floor(wave || 1));
+    const progress = Math.max(0, Math.min(1, Number.isFinite(rawProgress) ? rawProgress : 0));
+
+    const STEP = 50;
+    const ANCHOR_X = 98;
+    const FILL_LEFT_OFFSET = 120;
+    const now = performance.now();
+    const isReset = this._lastWaveTrackWave === -1 || currentWave < this._lastWaveTrackWave;
+
+    if (isReset) {
+      this._waveNodeMap.clear();
+      this.waveTrackNodes.innerHTML = '';
+      this._maxTargetCursor = (currentWave - 1) + progress;
+      this._visualWaveCursor = this._maxTargetCursor;
+      this._lastRenderedCursorX = -9999;
+      this._lastWaveTrackTime = now;
+    }
+
+    const minWave = Math.max(1, currentWave - 2);
+    const maxWave = currentWave + 3; // Visible window shows +2 ahead cleanly; +3 pre-mounts off the fade edge
+
+    // Prune nodes far behind the left fade edge
+    for (const [w, el] of this._waveNodeMap.entries()) {
+      if (w < minWave - 1) {
+        el.remove();
+        this._waveNodeMap.delete(w);
+      }
+    }
+
+    // Incrementally create or update nodes in absolute monotonic coordinates (x = (w - 1) * STEP)
+    if (currentWave !== this._lastWaveTrackWave || isReset) {
+      this._lastWaveTrackWave = currentWave;
+      for (let w = minWave; w <= maxWave; w++) {
+        const meta = this._getWaveNodeMeta(w);
+        const stateCls = w < currentWave ? 'is-past' : (w === currentWave ? 'is-current' : 'is-upcoming');
+        let el = this._waveNodeMap.get(w);
+        if (!el) {
+          el = document.createElement('div');
+          el.style.left = `${(w - 1) * STEP}px`;
+          el.dataset.tipTitle = meta.tipTitle;
+          el.dataset.tipBody = meta.tipBody;
+          this.waveTrackNodes.appendChild(el);
+          this._waveNodeMap.set(w, el);
+        }
+        const nextClass = `wave-node type-${meta.type} ${stateCls}`;
+        if (el.className !== nextClass) {
+          el.className = nextClass;
+          const inner = w < currentWave ? '✓' : (meta.icon || `${w}`);
+          const numHtml = (meta.icon || w < currentWave) ? `<span class="wave-node-num">${w}</span>` : '';
+          el.innerHTML = `<div class="wave-node-dot">${inner}</div>${numHtml}`;
+        }
+      }
+    }
+
+    // Monotonic target prevents backward jitter if a Healer Witch heals an enemy mid-wave
+    const rawTarget = (currentWave - 1) + progress;
+    if (rawTarget > this._maxTargetCursor) {
+      this._maxTargetCursor = rawTarget;
+    }
+
+    // 60 FPS exponential smoothing (silky glide without CSS transition restarts)
+    const dt = Math.min(0.05, Math.max(0.001, (now - (this._lastWaveTrackTime || now)) / 1000));
+    this._lastWaveTrackTime = now;
+    const diff = this._maxTargetCursor - this._visualWaveCursor;
+    if (Math.abs(diff) < 0.0005) {
+      this._visualWaveCursor = this._maxTargetCursor;
+    } else {
+      const alpha = 1 - Math.exp(-dt * 5.2);
+      this._visualWaveCursor += diff * alpha;
+    }
+
+    const cursorX = this._visualWaveCursor * STEP;
+    if (Math.abs(cursorX - this._lastRenderedCursorX) >= 0.05) {
+      this._lastRenderedCursorX = cursorX;
+      this.waveProgressTrack.style.transform = `translate3d(${(ANCHOR_X - cursorX).toFixed(2)}px, 0, 0)`;
+      this.waveTrackFill.style.width = `${Math.max(0, cursorX + FILL_LEFT_OFFSET).toFixed(2)}px`;
     }
   }
 

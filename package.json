@@ -1,6 +1,6 @@
 {
   "name": "fluffy-armageddon",
-  "version": "1.0.25",
+  "version": "1.0.31",
   "description": "Fluffy Armageddon - Quirky Fantasy Roguelite Base Defense game",
   "main": "src/main.js",
   "scripts": {

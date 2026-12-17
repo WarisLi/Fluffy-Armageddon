@@ -583,6 +583,9 @@ export class Game {
       if (e.isBoss && e.active) { activeBoss = e; break; }
     }
     this.hud.updateBossBar(activeBoss);
+    const waveProgress = this.waveSystem && this.waveSystem.getWaveProgress
+      ? this.waveSystem.getWaveProgress(this.enemies)
+      : 0;
     this.hud.updateTopBar(
       this.waveSystem.currentWave,
       this.baseCore.hp,
@@ -590,7 +593,8 @@ export class Game {
       this.saveData.coins + this.combatSystem.totalCoinsEarnedThisRun,
       this.combatSystem.totalCoinsEarnedThisRun,
       this.saveData.highestWave || 1,
-      this.combatSystem.totalShardsEarnedThisRun
+      this.combatSystem.totalShardsEarnedThisRun,
+      waveProgress
     );
     this.hud.renderWeaponSlots(this.baseCore.slots, this.saveData.unlockedSlots);
     this.updateSpeedButton();
@@ -887,7 +891,8 @@ export class Game {
             this.saveData.coins + (this.combatSystem ? this.combatSystem.totalCoinsEarnedThisRun : 0),
             this.combatSystem ? this.combatSystem.totalCoinsEarnedThisRun : 0,
             this.saveData.highestWave || 1,
-            this.combatSystem ? this.combatSystem.totalShardsEarnedThisRun : 0
+            this.combatSystem ? this.combatSystem.totalShardsEarnedThisRun : 0,
+            1
           );
         }
         if (this.soundManager) this.soundManager.play('reload_complete');

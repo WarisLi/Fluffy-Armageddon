@@ -741,6 +741,34 @@ export class BaseCore {
       ctx.stroke();
     }
 
+    // Minimalist frameless Crystal HP bar directly beneath the crystal socket
+    // Drawn inside crystal depth-layer so foreground Guardians & QTE/Modals always render cleanly above it
+    if (this.maxHp > 0) {
+      const barW = 76;
+      const barH = 6;
+      const barX = -barW / 2;
+      const barY = 26;
+      const pct = Math.max(0, Math.min(1, this.hp / this.maxHp));
+
+      ctx.fillStyle = 'rgba(12, 8, 6, 0.56)';
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW, barH, 3);
+      ctx.fill();
+
+      if (pct > 0) {
+        ctx.fillStyle = pct < 0.3 ? '#ef4444' : '#e04f4f';
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, Math.max(3, barW * pct), barH, 3);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = 'rgba(255, 236, 195, 0.28)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW, barH, 3);
+      ctx.stroke();
+    }
+
     ctx.restore();
   }
 

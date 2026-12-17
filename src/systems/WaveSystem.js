@@ -20,6 +20,8 @@ export class WaveSystem {
     this.spawnInterval = 2.4;
     this.intermissionTimer = 0;
     this.isIntermission = false;
+    this.waveElapsed = 0;
+    this.expectedWaveDuration = 10;
     this.maxActiveEnemies = BalanceConfig.waveSpawning.maxActiveEnemies;
   }
 
@@ -60,6 +62,28 @@ export class WaveSystem {
     // Time between incoming marching squads
     this.spawnInterval = Math.max(ws.minSquadInterval, ws.squadIntervalBase - waveNumber * ws.squadIntervalStep);
     this.spawnTimer = this.spawnInterval * 0.85; // First squad enters promptly!
+
+    // Estimate wave pacing duration for steady time-based HUD progress (pauses near next wave until cleared)
+    let estSpawnSec = 0;
+    for (let i = 0; i < this.squadQueue.length; i++) {
+      const sq = this.squadQueue[i];
+      estSpawnSec += (sq.count <= 2)
+        ? Math.min(0.32, this.spawnInterval * 0.25)
+        : this.spawnInterval;
+    }
+    this.waveElapsed = 0;
+    this.expectedWaveDuration = Math.max(4.5, estSpawnSec + (isBossWave ? 12.0 : 5.0));
+  }
+
+  /**
+   * Returns 0..1 steady time-based progress within the current wave.
+   * Glides smoothly up to 0.86 (just before the next wave node) and holds there
+   * until all enemies are defeated, then advances to 1.0 (next wave).
+   */
+  getWaveProgress() {
+    if (this.isIntermission) return 1;
+    const dur = Math.max(1, this.expectedWaveDuration || 10);
+    return Math.max(0, Math.min(0.86, this.waveElapsed / dur));
   }
 
   _enqueueSquad(typeKey, count, formation = 'line', side = -1, escortType = null, escortCount = 0) {
@@ -334,6 +358,9 @@ export class WaveSystem {
 
   update(dt, enemies, pauseIntermission = false) {
     if (!this.isWaveActive) return;
+    if (!this.isIntermission && !pauseIntermission) {
+      this.waveElapsed += dt;
+    }
 
     // 1. Squad & Trickle Spawning Phase (with backpressure cap to guarantee 60 FPS)
     if (this.squadQueue.length > 0) {

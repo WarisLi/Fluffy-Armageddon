@@ -66,7 +66,7 @@ body {
 /* Boss Health Bar Overlay (Leather & Brass Grimoire Style) */
 .boss-bar-container {
   position: absolute;
-  top: 56px;
+  top: 54px;
   left: 50%;
   transform: translateX(-50%);
   width: 440px;
@@ -175,9 +175,10 @@ body {
 
 .hud-zone-center {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 4px;
   justify-self: center;
   pointer-events: auto;
 }
@@ -257,18 +258,193 @@ body {
 }
 
 .core-health-box {
-  flex: 0 0 auto;
+  position: absolute;
+  left: 640px;
+  top: 406px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 12;
+  pointer-events: none;
 }
 
 .health-bar-container {
   position: relative;
-  width: 248px;
-  height: 18px;
-  background: #1a0d0a;
-  border: 2px solid #c89b54;
+  width: 112px;
+  height: 13px;
+  background: rgba(20, 10, 8, 0.82);
+  border: 1.5px solid rgba(200, 155, 84, 0.85);
   border-radius: 999px;
   overflow: hidden;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.75), 0 2px 8px rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8), 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+/* Top-Center Sliding Wave Progress Timeline (Frameless Transparent Ribbon, +2 Waves Preview) */
+.wave-progress-bar {
+  position: relative;
+  width: 248px;
+  height: 36px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.wave-progress-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+}
+
+.wave-progress-cursor {
+  position: absolute;
+  top: 0;
+  left: 98px;
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid #fde047;
+  filter: drop-shadow(0 0 4px rgba(253, 224, 71, 0.9));
+  z-index: 5;
+  pointer-events: none;
+}
+
+.wave-progress-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  will-change: transform;
+}
+
+.wave-track-line {
+  position: absolute;
+  top: 15px;
+  left: -120px;
+  width: 12000px;
+  height: 2.5px;
+  background: rgba(235, 200, 130, 0.28);
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+}
+
+.wave-track-fill {
+  position: absolute;
+  top: 15px;
+  left: -120px;
+  height: 2.5px;
+  width: 120px;
+  background: linear-gradient(90deg, #4ade80 0%, #fbbf24 72%, #fde047 100%);
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.7);
+  border-radius: 999px;
+}
+
+.wave-track-nodes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+}
+
+.wave-node {
+  position: absolute;
+  top: 16px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 3;
+}
+
+.wave-node-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2a1a12;
+  border: 1.5px solid #9e7b47;
+  color: #e6cfa5;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.wave-node-num {
+  position: absolute;
+  top: 19px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: rgba(235, 212, 172, 0.72);
+  line-height: 1;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+}
+
+/* Wave Type Styles */
+.wave-node.type-chest .wave-node-dot {
+  width: 21px;
+  height: 21px;
+  background: linear-gradient(180deg, #92400e 0%, #5c2808 100%);
+  border-color: #fbbf24;
+  color: #fde047;
+  box-shadow: 0 0 7px rgba(251, 191, 36, 0.45);
+}
+
+.wave-node.type-special .wave-node-dot {
+  width: 21px;
+  height: 21px;
+  background: linear-gradient(180deg, #4c1d95 0%, #2e1065 100%);
+  border-color: #c084fc;
+  color: #e9d5ff;
+  box-shadow: 0 0 7px rgba(192, 132, 252, 0.48);
+}
+
+.wave-node.type-boss .wave-node-dot {
+  width: 23px;
+  height: 23px;
+  background: linear-gradient(180deg, #991b1b 0%, #450a0a 100%);
+  border: 2px solid #fb7185;
+  color: #fde68a;
+  box-shadow: 0 0 9px rgba(244, 63, 94, 0.65);
+}
+
+/* State Styles */
+.wave-node.is-past .wave-node-dot {
+  opacity: 0.72;
+  border-color: #4ade80;
+  background: #173a25;
+  color: #86efac;
+  box-shadow: none;
+}
+
+.wave-node.is-past .wave-node-num {
+  color: rgba(134, 239, 172, 0.65);
+}
+
+.wave-node.is-current .wave-node-dot {
+  transform: scale(1.16);
+  border-color: #fde047;
+  box-shadow: 0 0 10px rgba(253, 224, 71, 0.85);
+}
+
+.wave-node.is-current .wave-node-num {
+  color: #fde047;
+  font-weight: 800;
+}
+
+.wave-node.is-upcoming {
+  opacity: 0.88;
 }
 
 .health-fill {
@@ -283,12 +459,13 @@ body {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: 10px;
+  font-size: 9px;
   font-family: var(--font-mono);
   color: #fff8eb;
-  text-shadow: 1px 1px 2px #000, 0 0 4px rgba(0, 0, 0, 0.9);
+  text-shadow: 1px 1px 2px #000, 0 0 4px rgba(0, 0, 0, 0.95);
   font-weight: 800;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
 }
 
 /* Top-Right Leather & Brass Quick Controls */

@@ -43,12 +43,17 @@
         </div>
       </div>
 
-      <!-- Center Zone: RPG Brass Crystal Health Bar -->
-      <div class="hud-zone-center core-health-box" title="พลังชีวิตคริสตัล">
-        <svg class="ui-svg-icon hud-crystal-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:16px;height:16px;"><path d="M8 1.8l4.2 5.2L8 14.2 3.8 7 8 1.8z" fill="currentColor" fill-opacity="0.26"/><path d="M8 1.8v12.4M3.8 7h8.4"/></svg>
-        <div class="health-bar-container">
-          <div id="core-hp-fill" class="health-fill" style="width: 100%;"></div>
-          <span id="core-hp-text" class="health-text">120 / 120</span>
+      <!-- Center Zone: Frameless Sliding Wave Progress Timeline -->
+      <div class="hud-zone-center">
+        <div id="wave-progress-bar" class="wave-progress-bar" aria-label="ความคืบหน้าเวฟ">
+          <div class="wave-progress-viewport">
+            <div class="wave-progress-cursor" aria-hidden="true"></div>
+            <div id="wave-progress-track" class="wave-progress-track">
+              <div class="wave-track-line"></div>
+              <div id="wave-track-fill" class="wave-track-fill"></div>
+              <div id="wave-track-nodes" class="wave-track-nodes"></div>
+            </div>
+          </div>
         </div>
       </div>
 
