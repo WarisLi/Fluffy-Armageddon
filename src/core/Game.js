@@ -107,6 +107,11 @@ export class Game {
       }
     );
     this.chestQte = { active: false };
+    this.isTouchPrimary = typeof window !== 'undefined' && (
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+      'ontouchstart' in window
+    );
+    this._qteSwipe = null;
 
     // UI Modules
     this.hud = new HUD(
@@ -187,7 +192,7 @@ export class Game {
       });
     }
 
-    // Unlock Web Audio & start BGM on first user interaction anywhere
+    // Unlock Web Audio & start BGM on first user interaction anywhere; also recover suspended iOS AudioContext
     const unlockAudioOnce = () => {
       this.soundManager.init();
       window.removeEventListener('pointerdown', unlockAudioOnce);
@@ -195,6 +200,27 @@ export class Game {
     };
     window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
     window.addEventListener('keydown', unlockAudioOnce, { passive: true });
+
+    window.addEventListener('pointerdown', (e) => {
+      if (e && e.pointerType === 'touch') {
+        this.isTouchPrimary = true;
+      }
+      if (this.soundManager && this.soundManager.resumeIfNeeded) {
+        this.soundManager.resumeIfNeeded();
+      }
+    }, { passive: true });
+
+    // Auto-pause battle when app/tab goes backgrounded (phone call / app switch) & resume audio on return
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this.pauseFromSystem();
+      } else if (this.soundManager && this.soundManager.resumeIfNeeded) {
+        this.soundManager.resumeIfNeeded();
+      }
+    });
+
+    // Swipe-to-unlock controller for Bonus Chest QTE on touch/mobile devices (1 swipe = 1 direction)
+    this._initQteSwipeListeners();
 
     // UI Buttons & Independent BGM / SFX Volume Sliders (inside Settings Popover)
     const btnHudMenu = document.getElementById('btn-hud-menu');
@@ -673,6 +699,7 @@ export class Game {
   startNewRun() {
     this.state = 'BATTLE';
     this.chestQte = { active: false };
+    this._qteSwipe = null;
     if (this.waveSystem) {
       this.waveSystem.currentWave = 1;
       this.waveSystem.isWaveActive = false;
@@ -776,6 +803,7 @@ export class Game {
     const mod10 = waveNumber % 10;
     if (mod10 !== 3 && mod10 !== 8) {
       this.chestQte = { active: false };
+      this._qteSwipe = null;
       return;
     }
 
@@ -796,8 +824,14 @@ export class Game {
     const qteTier = Math.floor(waveNumber / 5);
     const seqLen = Math.min(8, 3 + qteTier);
     const sequence = Array.from({ length: seqLen }, () => Math.floor(Math.random() * 4));
-    const maxTime = Math.min(3.0, Math.max(2.0, 2.0 + (seqLen - 3) * 0.2));
+    const touchBonusTime = this.isTouchPrimary ? 0.8 : 0;
+    const maxTime = Math.min(3.0, Math.max(2.0, 2.0 + (seqLen - 3) * 0.2)) + touchBonusTime;
     const baseGold = Math.round(20 + waveNumber * 6 + Math.pow(waveNumber, 2.0) * 2.1);
+
+    this._qteSwipe = null;
+    if (this.hud && this.hud.releaseAllPointers) {
+      this.hud.releaseAllPointers();
+    }
 
     this.chestQte = {
       active: true,
@@ -1081,6 +1115,77 @@ export class Game {
     }
   }
 
+  _initQteSwipeListeners() {
+    const target = document.getElementById('game-container') || this.canvas;
+    if (!target) return;
+    const SWIPE_THRESHOLD = 24;
+
+    target.addEventListener('pointerdown', (e) => {
+      if (this.state !== 'BATTLE' || !this.chestQte || !this.chestQte.active) return;
+      if (e.target && e.target.closest && e.target.closest('#top-bar')) return;
+      if (e.pointerType === 'touch') {
+        this.isTouchPrimary = true;
+        e.preventDefault();
+      }
+      if (this.chestQte.stage !== 'sequence') return;
+      this._qteSwipe = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        triggered: false
+      };
+    }, { passive: false });
+
+    target.addEventListener('pointermove', (e) => {
+      if (!this._qteSwipe || e.pointerId !== this._qteSwipe.pointerId) return;
+      if (this.state !== 'BATTLE' || !this.chestQte || !this.chestQte.active || this.chestQte.stage !== 'sequence') {
+        this._qteSwipe = null;
+        return;
+      }
+      if (e.pointerType === 'touch') {
+        e.preventDefault();
+      }
+      if (this._qteSwipe.triggered) return;
+
+      const dx = e.clientX - this._qteSwipe.startX;
+      const dy = e.clientY - this._qteSwipe.startY;
+      if (Math.hypot(dx, dy) < SWIPE_THRESHOLD) return;
+
+      // 0: Up, 1: Down, 2: Left, 3: Right (matches ARROW_TO_DIR in InputManager)
+      let dirIndex;
+      if (Math.abs(dy) >= Math.abs(dx)) {
+        dirIndex = dy < 0 ? 0 : 1;
+      } else {
+        dirIndex = dx < 0 ? 2 : 3;
+      }
+      this._qteSwipe.triggered = true;
+      this.handleChestQteInput(dirIndex);
+    }, { passive: false });
+
+    const endSwipe = (e) => {
+      if (this._qteSwipe && (!e || e.pointerId === this._qteSwipe.pointerId)) {
+        this._qteSwipe = null;
+      }
+    };
+    window.addEventListener('pointerup', endSwipe);
+    window.addEventListener('pointercancel', endSwipe);
+  }
+
+  pauseFromSystem() {
+    if (this.inputManager && this.inputManager.releaseAllHeld) {
+      this.inputManager.releaseAllHeld();
+    }
+    if (this.hud && this.hud.releaseAllPointers) {
+      this.hud.releaseAllPointers();
+    }
+    this._qteSwipe = null;
+    if (this.state === 'BATTLE') {
+      this.state = 'PAUSED';
+      const btn = document.getElementById('btn-pause-toggle');
+      if (btn) btn.innerHTML = svgIcon('play', 13);
+    }
+  }
+
   togglePause() {
     if (this.state === 'BATTLE') {
       this.state = 'PAUSED';
@@ -1253,6 +1358,7 @@ export class Game {
   handleGameOver() {
     this.state = 'GAMEOVER';
     this.chestQte = { active: false };
+    this._qteSwipe = null;
     if (this.inputManager && this.inputManager.releaseAllHeld) {
       this.inputManager.releaseAllHeld();
     }
@@ -1859,7 +1965,10 @@ export class Game {
       ctx.fillText('✨ พบหีบสมบัติ! ✨', cx + 28, by + 84);
       ctx.font = 'bold 14px "Kanit", sans-serif';
       ctx.fillStyle = '#2c1e16';
-      ctx.fillText('เตรียมกดปุ่มลูกศร (↑ ↓ ← →) เพื่อปลดล็อก!', cx + 28, by + 118);
+      const introHint = this.isTouchPrimary
+        ? 'เตรียมปัดนิ้วกลางจอ (↑ ↓ ← →) เพื่อปลดล็อก!'
+        : 'เตรียมกดปุ่มลูกศร (↑ ↓ ← →) เพื่อปลดล็อก!';
+      ctx.fillText(introHint, cx + 28, by + 118);
       ctx.restore();
       return;
     }
@@ -1881,7 +1990,10 @@ export class Game {
 
     ctx.font = 'bold 13px "Kanit", sans-serif';
     ctx.fillStyle = '#4a3220';
-    ctx.fillText('กดปุ่มลูกศรตามลำดับให้ทันเวลา!', cx + 28, by + 54);
+    const seqHint = this.isTouchPrimary
+      ? 'ปัดนิ้วกลางจอตามทิศลูกศรให้ทันเวลา!'
+      : 'กดปุ่มลูกศรตามลำดับให้ทันเวลา!';
+    ctx.fillText(seqHint, cx + 28, by + 54);
 
     const boxSize = q.sequence.length >= 7 ? 40 : 44;
     const gap = q.sequence.length >= 7 ? 7 : 10;

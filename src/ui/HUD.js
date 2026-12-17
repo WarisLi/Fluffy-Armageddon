@@ -8,7 +8,7 @@ export class HUD {
     this.onSlotUp = onSlotUp;
     this.onSwapSlot = onSwapSlot;
     this.onSlotHover = onSlotHover;
-    this.activePointerSlot = null;
+    this.activePointers = new Map();
     this.hoveredSlot = -1;
 
     // DOM Elements
@@ -50,18 +50,30 @@ export class HUD {
 
         const card = e.target.closest('.weapon-slot-card[data-slot-index]');
         if (!card) return;
+        if (e.pointerType === 'touch') {
+          e.preventDefault();
+        }
         const idx = parseInt(card.dataset.slotIndex, 10);
-        this.activePointerSlot = idx;
+        const pid = e.pointerId !== undefined ? e.pointerId : 0;
+        // Release previous slot if the same pointerId somehow fires again
+        if (this.activePointers.has(pid)) {
+          const prevIdx = this.activePointers.get(pid);
+          this.activePointers.delete(pid);
+          if (this.onSlotUp && prevIdx !== idx) this.onSlotUp(prevIdx);
+        }
+        this.activePointers.set(pid, idx);
         if (this.onSlotDown) this.onSlotDown(idx);
       });
-      const releasePointer = () => {
-        if (this.activePointerSlot !== null) {
-          const idx = this.activePointerSlot;
-          this.activePointerSlot = null;
+      const releasePointer = (e) => {
+        const pid = e && e.pointerId !== undefined ? e.pointerId : 0;
+        if (this.activePointers.has(pid)) {
+          const idx = this.activePointers.get(pid);
+          this.activePointers.delete(pid);
           if (this.onSlotUp) this.onSlotUp(idx);
         }
       };
       const handleHoverMove = (e) => {
+        if (e.pointerType === 'touch') return;
         const card = e.target.closest('.weapon-slot-card[data-slot-index]');
         const idx = card ? parseInt(card.dataset.slotIndex, 10) : -1;
         this.hoveredSlot = idx;
@@ -69,13 +81,23 @@ export class HUD {
       };
       this.slotsContainer.addEventListener('pointerover', handleHoverMove);
       this.slotsContainer.addEventListener('pointermove', handleHoverMove);
-      this.slotsContainer.addEventListener('pointerleave', () => {
+      this.slotsContainer.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'touch') return;
         this.hoveredSlot = -1;
         if (this.onSlotHover) this.onSlotHover(-1);
       });
       window.addEventListener('pointerup', releasePointer);
       window.addEventListener('pointercancel', releasePointer);
+      window.addEventListener('blur', () => this.releaseAllPointers());
     }
+  }
+
+  releaseAllPointers() {
+    if (!this.activePointers || this.activePointers.size === 0) return;
+    for (const idx of this.activePointers.values()) {
+      if (this.onSlotUp) this.onSlotUp(idx);
+    }
+    this.activePointers.clear();
   }
 
   updateBossBar(boss) {

@@ -70,6 +70,7 @@ function initGrimoireTooltips() {
   };
 
   document.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch') return;
     const container = document.getElementById('game-container');
     if (!container || !container.contains(e.target)) return;
     const el = e.target.closest('[data-tip-title], [data-tip], [title]');
@@ -81,6 +82,7 @@ function initGrimoireTooltips() {
   });
 
   document.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
     if (!activeTarget) return;
     if (!document.body.contains(activeTarget)) {
       hideTooltip();
@@ -100,18 +102,65 @@ function initGrimoireTooltips() {
   document.addEventListener('pointerdown', hideTooltip);
 }
 
+function isTouchMobileDevice() {
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  const hasTouch = 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0;
+  const smallEdge = Math.min(window.innerWidth, window.innerHeight) <= 900;
+  return (coarse || hasTouch) && smallEdge;
+}
+
+let autoPausedByRotate = false;
+
+function updateRotateOverlay() {
+  const overlay = document.getElementById('rotate-overlay');
+  if (!overlay) return;
+
+  const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+  const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const shouldBlock = isTouchMobileDevice() && vh > vw;
+
+  overlay.classList.toggle('hidden', !shouldBlock);
+
+  const fsBtn = document.getElementById('btn-enter-landscape');
+  if (fsBtn) {
+    const canFs = !!(document.documentElement.requestFullscreen && screen.orientation && typeof screen.orientation.lock === 'function');
+    fsBtn.classList.toggle('hidden', !canFs);
+  }
+
+  const game = window.__LAST_PIXEL_BASTION__;
+  if (game) {
+    if (shouldBlock && game.state === 'BATTLE') {
+      if (typeof game.pauseFromSystem === 'function') {
+        game.pauseFromSystem();
+      } else {
+        game.togglePause();
+      }
+      autoPausedByRotate = true;
+    } else if (!shouldBlock && autoPausedByRotate) {
+      autoPausedByRotate = false;
+      if (game.state === 'PAUSED') {
+        game.togglePause();
+      }
+    }
+  }
+}
+
 /**
  * Scales #game-container proportionally so the 1280x720 widescreen arena
- * fills large monitors and fits laptop screens cleanly without UI clipping.
+ * fills large monitors and fits laptop/mobile screens cleanly without UI clipping.
  */
 function fitGameContainer() {
   const container = document.getElementById('game-container');
   if (!container) return;
-  const pad = 12;
-  const availW = Math.max(320, window.innerWidth - pad);
-  const availH = Math.max(240, window.innerHeight - pad);
+  const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+  const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const isCompact = isTouchMobileDevice() || Math.min(vw, vh) <= 600 || !!document.fullscreenElement;
+  const pad = isCompact ? 0 : 12;
+  const availW = Math.max(320, vw - pad);
+  const availH = Math.max(200, vh - pad);
   const scale = Math.min(availW / GameConfig.CANVAS_WIDTH, availH / GameConfig.CANVAS_HEIGHT);
   container.style.transform = `scale(${scale})`;
+  updateRotateOverlay();
 }
 
 /**
@@ -121,10 +170,37 @@ function fitGameContainer() {
 function initGame() {
   fitGameContainer();
   window.addEventListener('resize', fitGameContainer);
+  window.addEventListener('orientationchange', () => {
+    setTimeout(fitGameContainer, 120);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitGameContainer);
+  }
+  document.addEventListener('fullscreenchange', fitGameContainer);
+
+  const fsBtn = document.getElementById('btn-enter-landscape');
+  if (fsBtn) {
+    fsBtn.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (_err) {
+        // Ignore browser rejection if unsupported
+      } finally {
+        setTimeout(fitGameContainer, 150);
+      }
+    });
+  }
+
   initGrimoireTooltips();
   if (window.__LAST_PIXEL_BASTION__) return;
   const game = new Game('game-canvas');
   window.__LAST_PIXEL_BASTION__ = game; // Exposed for debugging / inspectability
+  updateRotateOverlay();
 }
 
 if (document.readyState === 'loading') {

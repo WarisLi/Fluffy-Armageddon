@@ -49,6 +49,17 @@ export class SoundManager {
     }
   }
 
+  resumeIfNeeded() {
+    if (!this.ctx) return;
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+      this.ctx.resume().then(() => {
+        if (this.ctx && this.ctx.state === 'running' && this.bgmEnabled && !this.bgmTimer) {
+          this._startBgm();
+        }
+      }).catch(() => {});
+    }
+  }
+
   _setupAudioGraph() {
     const ctx = this.ctx;
     if (!ctx || this.masterGain) return;

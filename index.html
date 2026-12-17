@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Fluffy Armageddon - เกมป้องกันฐานสัตว์ป่วนผู้พิทักษ์</title>
   <link rel="icon" type="image/png" href="assets/logo_pixel.png">
   <link rel="stylesheet" href="style.css">
@@ -280,6 +280,16 @@
       <div class="battle-portal-glow"></div>
     </div>
 
+  </div>
+
+  <!-- Mobile Portrait Orientation Blocker (Shown only on touch devices in portrait mode) -->
+  <div id="rotate-overlay" class="rotate-overlay hidden" role="dialog" aria-modal="true" aria-label="กรุณาหมุนหน้าจอเป็นแนวนอน">
+    <div class="rotate-card">
+      <div class="rotate-phone-icon" aria-hidden="true">📱</div>
+      <div class="rotate-title">กรุณาหมุนโทรศัพท์เป็นแนวนอน</div>
+      <div class="rotate-desc">เกมนี้ออกแบบสำหรับจอกว้าง (16:9)<br>หมุนแนวนอนเพื่อเล่นได้เต็มตาและกดสกิลถนัดที่สุด</div>
+      <button id="btn-enter-landscape" class="retro-btn neon-btn-gold rotate-fs-btn hidden" type="button">เล่นแบบเต็มจอแนวนอน</button>
+    </div>
   </div>
 
   <!-- Development Mode: Loads ES Modules directly from src/ (run with 'npm start' or Live Server) -->

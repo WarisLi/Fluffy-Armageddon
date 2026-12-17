@@ -24,6 +24,14 @@
   margin: 0;
   padding: 0;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  height: 100%;
+  overscroll-behavior: none;
 }
 
 body {
@@ -34,7 +42,11 @@ body {
   justify-content: center;
   align-items: center;
   min-height: 100vh;
+  min-height: 100dvh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   overflow: hidden;
+  touch-action: manipulation;
 }
 
 /* Outer Container Frame (1280x720 Widescreen, viewport-scaled via transform) */
@@ -3019,4 +3031,109 @@ body {
   letter-spacing: 0.2px;
   pointer-events: none;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* =========================================================================
+ * MOBILE & TOUCH SUPPORT (Landscape Blocker, Safe Touch Targets & Scroll)
+ * ========================================================================= */
+#game-canvas,
+#slots-container,
+.weapon-slot-card {
+  touch-action: none;
+}
+
+.shop-tab-content,
+.book-page-body,
+.book-page-left,
+.book-page-right {
+  touch-action: pan-y;
+}
+
+button,
+.retro-btn,
+.retro-btn-small {
+  touch-action: manipulation;
+}
+
+.rotate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(circle at center, rgba(24, 31, 45, 0.96) 0%, rgba(7, 10, 18, 0.99) 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  touch-action: none;
+}
+
+.rotate-overlay.hidden {
+  display: none !important;
+}
+
+.rotate-card {
+  max-width: 340px;
+  width: 100%;
+  background: linear-gradient(180deg, #2b1a12 0%, #1d110c 100%);
+  border: 2.5px solid #c89b54;
+  border-radius: 14px;
+  padding: 24px 20px;
+  text-align: center;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 226, 170, 0.22);
+}
+
+.rotate-phone-icon {
+  font-size: 44px;
+  line-height: 1;
+  margin-bottom: 14px;
+  display: inline-block;
+  animation: rotatePhoneHint 2.1s ease-in-out infinite;
+}
+
+@keyframes rotatePhoneHint {
+  0%, 15% { transform: rotate(0deg); }
+  45%, 65% { transform: rotate(-90deg); }
+  90%, 100% { transform: rotate(0deg); }
+}
+
+.rotate-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fde68a;
+  margin-bottom: 8px;
+}
+
+.rotate-desc {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #e2d5be;
+  margin-bottom: 16px;
+}
+
+.rotate-fs-btn {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+/* Larger finger-friendly hit targets on touch devices */
+@media (pointer: coarse) {
+  #game-container {
+    border-width: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .hud-ctrl-btn {
+    min-width: 34px;
+    min-height: 30px;
+    padding: 4px 10px;
+  }
+
+  .slot-swap-btn {
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 12px;
+    padding: 2px 5px;
+  }
 }
