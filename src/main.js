@@ -163,6 +163,77 @@ function fitGameContainer() {
   updateRotateOverlay();
 }
 
+function initFullscreenControls() {
+  const hudBtn = document.getElementById('btn-fullscreen-toggle');
+  const titleBtn = document.getElementById('btn-title-fullscreen');
+  const canFs = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+
+  if (!canFs) {
+    if (hudBtn) hudBtn.classList.add('hidden');
+    if (titleBtn) titleBtn.classList.add('hidden');
+    return;
+  }
+
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+
+  const syncFsUi = () => {
+    const active = isFs();
+    const enterIcon = '<svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>';
+    const exitIcon = '<svg class="ui-svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"/></svg>';
+    if (hudBtn) {
+      hudBtn.innerHTML = active ? exitIcon : enterIcon;
+    }
+    if (titleBtn) {
+      titleBtn.innerHTML = `${active ? exitIcon : enterIcon}<span>${active ? 'ย่อจอ' : 'เต็มจอ'}</span>`;
+    }
+    // Hide floating title button during active battle (Top Bar already has hudBtn)
+    const startModal = document.getElementById('start-modal');
+    const shopModal = document.getElementById('shop-modal');
+    const inOverlay = (startModal && !startModal.classList.contains('hidden')) || (shopModal && !shopModal.classList.contains('hidden'));
+    if (titleBtn) {
+      titleBtn.classList.toggle('hidden', !inOverlay);
+    }
+  };
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!isFs()) {
+        const el = document.documentElement;
+        if (el.requestFullscreen) {
+          await el.requestFullscreen();
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        }
+        if (isTouchMobileDevice() && screen.orientation && typeof screen.orientation.lock === 'function') {
+          await screen.orientation.lock('landscape').catch(() => {});
+        }
+      } else if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+    } catch (_err) {
+      // Ignore browser rejection
+    } finally {
+      syncFsUi();
+      setTimeout(fitGameContainer, 120);
+    }
+  };
+
+  if (hudBtn) hudBtn.addEventListener('click', toggleFullscreen);
+  if (titleBtn) titleBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', syncFsUi);
+  document.addEventListener('webkitfullscreenchange', syncFsUi);
+
+  // Keep floating button visibility synced with Title/Shop modal state
+  const observer = new MutationObserver(syncFsUi);
+  const startModal = document.getElementById('start-modal');
+  const shopModal = document.getElementById('shop-modal');
+  if (startModal) observer.observe(startModal, { attributes: true, attributeFilter: ['class'] });
+  if (shopModal) observer.observe(shopModal, { attributes: true, attributeFilter: ['class'] });
+  syncFsUi();
+}
+
 /**
  * main.js
  * Application bootstrap
@@ -196,6 +267,7 @@ function initGame() {
     });
   }
 
+  initFullscreenControls();
   initGrimoireTooltips();
   if (window.__LAST_PIXEL_BASTION__) return;
   const game = new Game('game-canvas');

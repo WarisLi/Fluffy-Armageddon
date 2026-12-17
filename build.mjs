@@ -77,10 +77,27 @@ function inlineLogoAssets(htmlStr) {
   let out = htmlStr;
 
   const pixelLogoPath = path.resolve('assets/logo_pixel.png');
+  let logoUri = null;
   if (fs.existsSync(pixelLogoPath)) {
     const b64 = fs.readFileSync(pixelLogoPath).toString('base64');
-    const uri = `data:image/png;base64,${b64}`;
-    out = out.replace(/(href|src)=["']assets\/logo_pixel\.png["']/g, (_, attr) => `${attr}="${uri}"`);
+    logoUri = `data:image/png;base64,${b64}`;
+    out = out.replace(/(href|src)=["']assets\/logo_pixel\.png["']/g, (_, attr) => `${attr}="${logoUri}"`);
+  }
+
+  const manifestPath = path.resolve('manifest.webmanifest');
+  if (fs.existsSync(manifestPath)) {
+    try {
+      const manifestObj = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+      if (logoUri && Array.isArray(manifestObj.icons)) {
+        manifestObj.icons = manifestObj.icons.map((ic) => (
+          ic && ic.src === 'assets/logo_pixel.png' ? { ...ic, src: logoUri } : ic
+        ));
+      }
+      const manifestB64 = Buffer.from(JSON.stringify(manifestObj), 'utf-8').toString('base64');
+      out = out.replace(/href=["']manifest\.webmanifest["']/g, `href="data:application/manifest+json;base64,${manifestB64}"`);
+    } catch (_err) {
+      // Keep original manifest link if JSON parse fails
+    }
   }
 
   const deskBgPath = path.resolve('assets/desk_bg_pixel.jpg');

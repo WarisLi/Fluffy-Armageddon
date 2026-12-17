@@ -1766,10 +1766,10 @@ body {
 }
 
 .title-card {
-  width: min(500px, 47vw);
+  width: min(500px, 47%);
   min-width: 360px;
   max-width: 500px;
-  height: min(580px, 84vh);
+  height: min(580px, 84%);
   max-height: none;
   margin-top: 20px;
   display: flex;
@@ -2412,9 +2412,9 @@ body {
 
 /* 6. Unified Book Dimensions (Shop & Title share 1000x580) */
 .shop-card {
-  width: min(1000px, 94vw);
+  width: min(1000px, 94%);
   max-width: 1000px;
-  height: min(580px, 84vh);
+  height: min(580px, 84%);
   max-height: 92%;
   margin-top: 20px;
   display: flex;
@@ -2433,7 +2433,7 @@ body {
 
 .modal-card.battle-scroll-card {
   position: relative;
-  width: min(820px, 92vw);
+  width: min(820px, 92%);
   max-width: 820px;
   padding: 0;
   background: transparent;
@@ -3136,4 +3136,34 @@ button,
     font-size: 12px;
     padding: 2px 5px;
   }
+}
+
+/* Floating Fullscreen toggle button on Title / Shop overlay */
+.title-fs-btn {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(34, 21, 14, 0.88);
+  border: 1.5px solid #c89b54;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.title-fs-btn:hover {
+  background: rgba(54, 34, 22, 0.96);
+  border-color: #fde68a;
+}
+
+.title-fs-btn.hidden,
+#btn-fullscreen-toggle.hidden {
+  display: none !important;
 }
